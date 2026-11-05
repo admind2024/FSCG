@@ -645,6 +645,15 @@ export default function CategoriesScreen() {
   const totalSavezGratis = Object.values(savezByCategory).reduce((s, v) => s + v.gratis, 0);
   const totalSavezPaid = Object.values(savezByCategory).reduce((s, v) => s + v.paid, 0);
 
+  // Plaćene karte naše prodaje po kategoriji — Savez/Igraci nisu u allTickets, pa se ne oduzimaju
+  const paidByCategory: Record<string, number> = {};
+  paidTickets.forEach((t: any) => {
+    const cat = t.category || "Ostalo";
+    paidByCategory[cat] = (paidByCategory[cat] || 0) + 1;
+  });
+  const paidInGroupOf = (g: GroupedCategoryStats) =>
+    g.subcategories.reduce((sum, sub) => sum + (paidByCategory[sub] || 0), 0);
+
   // ═══════════════════════════════════════════════════════════════
   // SEKTORSKA STATISTIKA (za Gradski stadion)
   // ═══════════════════════════════════════════════════════════════
@@ -730,7 +739,7 @@ export default function CategoriesScreen() {
 
   const chartData = groupedStats.map((g, idx) => ({
     name: g.group,
-    value: g.count,
+    value: paidInGroupOf(g),
     fill: getCategoryColor(g.group, idx),
   }));
 
@@ -749,7 +758,7 @@ export default function CategoriesScreen() {
         <Card className="border-l-4 border-l-success">
           <CardContent className="p-3 text-center">
             <Ticket className="w-5 h-5 mx-auto mb-1 text-success" />
-            <p className="text-lg font-bold">{totalPaid - totalSavezPaid}</p>
+            <p className="text-lg font-bold">{totalPaid}</p>
             <p className="text-[10px] text-muted-foreground">Prodato</p>
           </CardContent>
         </Card>
@@ -868,6 +877,7 @@ export default function CategoriesScreen() {
                   const savezInGroup = g.subcategories.reduce((sum, sub) => sum + (savezByCategory[sub]?.total || 0), 0);
                   const savezGratisInGroup = g.subcategories.reduce((sum, sub) => sum + (savezByCategory[sub]?.gratis || 0), 0);
                   const savezPaidInGroup = g.subcategories.reduce((sum, sub) => sum + (savezByCategory[sub]?.paid || 0), 0);
+                  const paidInGroup = paidInGroupOf(g);
                   // Saberi alokacije iz svih potkategorija
                   const groupAllocTotal = g.subcategories.reduce((sum, sub) => {
                     return sum + calculateCategoryAllocations(allocations, sub).total;
@@ -882,7 +892,7 @@ export default function CategoriesScreen() {
                       groupAllocByChannel[ch] = (groupAllocByChannel[ch] || 0) + cnt;
                     });
                   });
-                  const realAvailable = Math.max(0, g.capacity - g.count - savezInGroup - groupAllocTotal);
+                  const realAvailable = Math.max(0, g.capacity - paidInGroup - savezInGroup - groupAllocTotal);
 
                   return (
                     <tr
@@ -911,7 +921,7 @@ export default function CategoriesScreen() {
                       </td>
 
                       <td className="px-2 py-2 text-right font-semibold text-success bg-success/5">
-                        {g.count - savezInGroup}
+                        {paidInGroup}
                       </td>
 
                       {totalSavez > 0 && (
@@ -970,7 +980,7 @@ export default function CategoriesScreen() {
                     UKUPNO
                   </td>
 
-                  <td className="px-2 py-2 text-right text-success bg-success/10">{totalPaid - totalSavezPaid}</td>
+                  <td className="px-2 py-2 text-right text-success bg-success/10">{totalPaid}</td>
 
                   {totalSavez > 0 && (
                     <td className="px-2 py-2 text-right text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10">
@@ -1195,7 +1205,7 @@ export default function CategoriesScreen() {
                     formatter={(value: number, name: string) => {
                       const g = groupedStats.find((gs) => gs.group === name);
                       const savezInG = g ? g.subcategories.reduce((sum, sub) => sum + (savezByCategory[sub]?.total || 0), 0) : 0;
-                      const remaining = g ? Math.max(0, g.capacity - g.count - savezInG) : 0;
+                      const remaining = g ? Math.max(0, g.capacity - paidInGroupOf(g) - savezInG) : 0;
                       return [`${value} prodato / ${remaining} preostalo`, name];
                     }}
                     contentStyle={{ fontSize: 12, borderRadius: 8 }}
@@ -1220,8 +1230,9 @@ export default function CategoriesScreen() {
               {groupedStats.map((g, idx) => {
                 const gColor = getCategoryColor(g.group, idx);
                 const savezInG = g.subcategories.reduce((sum, sub) => sum + (savezByCategory[sub]?.total || 0), 0);
-                const remaining = Math.max(0, g.capacity - g.count - savezInG);
-                const fillPct = g.capacity > 0 ? ((g.count + savezInG) / g.capacity) * 100 : 0;
+                const paidInG = paidInGroupOf(g);
+                const remaining = Math.max(0, g.capacity - paidInG - savezInG);
+                const fillPct = g.capacity > 0 ? ((paidInG + savezInG) / g.capacity) * 100 : 0;
 
                 return (
                   <div
@@ -1237,7 +1248,7 @@ export default function CategoriesScreen() {
                       <div className="flex justify-between items-center mb-1">
                         <span className="text-sm font-medium truncate">{g.group}</span>
                         <span className="text-xs text-muted-foreground ml-2">
-                          {g.count}/{g.capacity}
+                          {paidInG + savezInG}/{g.capacity}
                         </span>
                       </div>
                       <Progress value={fillPct} className="h-1.5" />
@@ -1402,7 +1413,8 @@ export default function CategoriesScreen() {
               const groupAllocTotal = g.subcategories.reduce((sum, sub) => {
                 return sum + calculateCategoryAllocations(allocations, sub).total;
               }, 0);
-              const remaining = Math.max(0, g.capacity - g.count - savezInGrp - groupAllocTotal);
+              const paidInGrp = paidInGroupOf(g);
+              const remaining = Math.max(0, g.capacity - paidInGrp - savezInGrp - groupAllocTotal);
 
               const gIndex = groupedStats.findIndex((gs) => gs.group === selectedCategory);
               const gColor = getCategoryColor(selectedCategory, gIndex);
@@ -1425,7 +1437,7 @@ export default function CategoriesScreen() {
                     <div className="grid grid-cols-3 gap-2">
                       <div className="bg-success/10 rounded-lg p-3 text-center">
                         <Ticket className="w-5 h-5 mx-auto mb-1 text-success" />
-                        <p className="text-xl font-bold text-success">{g.count - savezInGrp}</p>
+                        <p className="text-xl font-bold text-success">{paidInGrp}</p>
                         <p className="text-[10px] text-muted-foreground">Prodato</p>
                       </div>
                       <div className="bg-amber-50 dark:bg-amber-500/10 rounded-lg p-3 text-center">
@@ -1476,10 +1488,10 @@ export default function CategoriesScreen() {
                         <div className="flex justify-between text-xs">
                           <span className="text-muted-foreground">Popunjenost</span>
                           <span className="font-semibold">
-                            {(((g.count + savezInGrp + groupAllocTotal) / g.capacity) * 100).toFixed(1)}%
+                            {(((paidInGrp + savezInGrp + groupAllocTotal) / g.capacity) * 100).toFixed(1)}%
                           </span>
                         </div>
-                        <Progress value={((g.count + savezInGrp + groupAllocTotal) / g.capacity) * 100} className="h-2" />
+                        <Progress value={((paidInGrp + savezInGrp + groupAllocTotal) / g.capacity) * 100} className="h-2" />
                       </div>
                     )}
 

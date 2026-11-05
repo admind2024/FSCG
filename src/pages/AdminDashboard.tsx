@@ -538,9 +538,12 @@ export default function AdminDashboard({ onSwitchToOrganizer }: Props) {
         for (const ev of events) {
           const tickets = await supabaseQuery(
             "QRKarte",
-            `eventId=eq.${ev.eventId}&select=eventId,salesChannel,cardBrand,cardCountry,cardDescription,cardIssuer,totalPrice,price,sessionId,orderId,customerEmail,purchaseDate,ticketId,customerName`
+            `eventId=eq.${ev.eventId}&select=eventId,salesChannel,cardBrand,cardCountry,cardDescription,cardIssuer,totalPrice,price,sessionId,orderId,customerEmail,purchaseDate,ticketId,customerName,Hide,manualHide,status`
           );
-          tickets.forEach((t) => collected.push({ ...t, eventName: ev.eventName, eventDate: ev.date }));
+          // Sakrivene (Hide/manualHide) i refundirane karte se nigdje ne prikazuju
+          tickets
+            .filter((t: any) => !isHidden(t) && t.status !== "refunded")
+            .forEach((t) => collected.push({ ...t, eventName: ev.eventName, eventDate: ev.date }));
         }
         if (!cancelled) {
           setAllTickets(collected);

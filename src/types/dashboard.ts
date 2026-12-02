@@ -66,6 +66,8 @@ export interface EventData {
   allocations?: Allocation[];
   // Savez/Igraci karte - isključene iz prodaje, ali broje u kapacitet
   savezIgraciTickets?: Ticket[];
+  // Iznos prodaje igrača po procjeni Saveza (AboutEvents.igraciProdajaIznos) — ima prednost nad zbirom karata
+  igraciProdajaIznos?: number | null;
 }
 
 // ============================================

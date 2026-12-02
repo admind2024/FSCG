@@ -249,7 +249,13 @@ export default function HomeScreen() {
   const igraciProdajaTickets = savezIgraciTickets.filter(
     (t: any) => Number(t.price) > 0
   );
-  const igraciProdajaTotal = igraciProdajaTickets.reduce((sum: number, t: any) => sum + Number(t.price), 0);
+  const igraciProdajaIznosSaveza = (selectedEvent as any).igraciProdajaIznos;
+  const hasIgraciIznosSaveza = typeof igraciProdajaIznosSaveza === "number" && igraciProdajaIznosSaveza > 0;
+  // Ako je Savez dostavio iznos prodaje igrača (AboutEvents.igraciProdajaIznos), obračun ide na taj iznos
+  const igraciProdajaTotal = hasIgraciIznosSaveza
+    ? igraciProdajaIznosSaveza
+    : igraciProdajaTickets.reduce((sum: number, t: any) => sum + Number(t.price), 0);
+  const showIgraciProdaja = hasIgraciIznosSaveza || igraciProdajaTickets.length > 0;
   const igraciProdajaFeePercent = 4;
   const igraciProdajaFee = igraciProdajaTotal * (igraciProdajaFeePercent / 100);
   const igraciProdajaPdv = igraciProdajaFee * (pdvPercentFee / 100);
@@ -328,7 +334,7 @@ export default function HomeScreen() {
               <p className="text-2xl md:text-3xl font-black text-foreground leading-none">{formatCurrency(totalETicketsRevenue, currency, exchangeRate)}</p>
               <div className="text-[11px] text-muted-foreground mt-2 space-y-0.5">
                 <p>Naknada: <span className="font-semibold text-foreground">{formatCurrency(eTicketsFee, currency, exchangeRate, false)}</span></p>
-                {igraciProdajaTickets.length > 0 && (
+                {showIgraciProdaja && (
                   <p>Igrači ({igraciProdajaFeePercent}%+PDV): <span className="font-semibold text-foreground">{formatCurrency(igraciProdajaTotalFee, currency, exchangeRate, false)}</span></p>
                 )}
               </div>
@@ -609,7 +615,7 @@ export default function HomeScreen() {
       </div>
 
       {/* Igrači Prodaja - detaljan prikaz */}
-      {igraciProdajaTickets.length > 0 && (
+      {showIgraciProdaja && (
         <Card className="bg-white dark:bg-card border border-gray-200 dark:border-border shadow-sm border-l-4 border-l-violet-500">
           <CardContent className="p-3">
             <div className="flex items-center justify-between mb-2">
@@ -719,10 +725,10 @@ export default function HomeScreen() {
                 </tr>
                 ${savezCount > 0 ? `<tr class="gratis-row"><td>Savez karte (${savezGratis} gratis / ${savezPaid} sa cijenom)</td><td class="right purple">${savezCount} kom</td></tr>` : ""}
                 <tr>
-                  <td>E-Tickets prihod (naknada${igraciProdajaTickets.length > 0 ? ` + ${igraciProdajaFeePercent}% igrači` : ""})</td>
+                  <td>E-Tickets prihod (naknada${showIgraciProdaja ? ` + ${igraciProdajaFeePercent}% igrači` : ""})</td>
                   <td class="right negative">-${formatCurrency(totalETicketsRevenue, currency, null, false)}</td>
                 </tr>
-                ${igraciProdajaTickets.length > 0 ? `<tr style="font-size:10px;color:#666">
+                ${showIgraciProdaja ? `<tr style="font-size:10px;color:#666">
                   <td style="padding-left:20px">- Naknada od prodaje karata: ${formatCurrency(eTicketsFee, currency, null, false)}</td>
                   <td></td>
                 </tr>
@@ -772,7 +778,7 @@ export default function HomeScreen() {
                     <td class="right negative">-${formatCurrency(karticaBreakdown.totalFee, currency, null, false)}</td>
                   </tr>
                   ${savezCount > 0 ? `<tr class="gratis-row"><td>Savez (${savezGratis}g / ${savezPaid}p)</td><td class="right purple">${savezCount}</td><td class="right purple">-</td><td class="right purple">-</td></tr>` : ""}
-                  ${igraciProdajaTickets.length > 0 ? `<tr style="background:#f5f3ff"><td>Igrači prodaja (${igraciProdajaFeePercent}%+PDV)</td><td class="right" style="color:#7c3aed">${igraciProdajaTickets.length}</td><td class="right" style="color:#7c3aed">${formatCurrency(igraciProdajaTotal, currency, null, false)}</td><td class="right negative">-${formatCurrency(igraciProdajaTotalFee, currency, null, false)}</td></tr>` : ""}
+                  ${showIgraciProdaja ? `<tr style="background:#f5f3ff"><td>Igrači prodaja (${igraciProdajaFeePercent}%+PDV)</td><td class="right" style="color:#7c3aed">${igraciProdajaTickets.length}</td><td class="right" style="color:#7c3aed">${formatCurrency(igraciProdajaTotal, currency, null, false)}</td><td class="right negative">-${formatCurrency(igraciProdajaTotalFee, currency, null, false)}</td></tr>` : ""}
                   <tr class="summary-row">
                     <td>UKUPNO</td>
                     <td class="right">${totalSold}${savezCount > 0 ? ` (+${savezCount} savez)` : ""}</td>
@@ -1003,7 +1009,7 @@ export default function HomeScreen() {
                             kartica: { count: karticaBreakdown.count, amount: karticaBreakdown.amount, feePercent: karticaBreakdown.feePercent, totalFee: karticaBreakdown.totalFee },
                           },
                           salesPercentages: { online: onlinePercent, biletarnica: biletarnicaPercent, virman: virmanPercent },
-                          igraciProdaja: igraciProdajaTickets.length > 0 ? {
+                          igraciProdaja: showIgraciProdaja ? {
                             count: igraciProdajaTickets.length,
                             total: igraciProdajaTotal,
                             feePercent: igraciProdajaFeePercent,

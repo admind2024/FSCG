@@ -490,7 +490,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
       try {
         const [allTickets, aboutEvents] = await Promise.all([
           supabaseQuery("QRKarte", `eventId=eq.${selectedEventId}`),
-          supabaseQuery("AboutEvents", `eventKey=eq.${selectedEventId}&select=eventKey,name,venue,date,event_time,currency,serviceFeePercentage,pdvPercentage,biletarnicaFee,virmanFee,description,online,biletarnica,capacity,allocations`),
+          supabaseQuery("AboutEvents", `eventKey=eq.${selectedEventId}&select=eventKey,name,venue,date,event_time,currency,serviceFeePercentage,pdvPercentage,biletarnicaFee,virmanFee,description,online,biletarnica,capacity,allocations,igraciProdajaIznos`),
         ]);
 
         const eventInfo = aboutEvents[0];
@@ -710,6 +710,10 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
           // SAVEZ/IGRACI KARTE - za kapacitet tribina
           // ═══════════════════════════════════════════════════════════
           savezIgraciTickets: savezIgraciTicketsRaw,
+          igraciProdajaIznos:
+            eventInfo?.igraciProdajaIznos != null && eventInfo.igraciProdajaIznos !== ""
+              ? Number(eventInfo.igraciProdajaIznos)
+              : null,
           // ═══════════════════════════════════════════════════════════
           // ALOKACIJE - iz AboutEvents.allocations polja
           // ═══════════════════════════════════════════════════════════
